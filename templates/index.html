@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kasir Rumah Makan</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #0f766e;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        header p {
+            margin-bottom: 0;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px #00000010;
+        }
+
+        .summary .card {
+            border-left: 5px solid #0f766e;
+        }
+
+        .summary h2 {
+            color: #0f766e;
+        }
+
+        input {
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 11px 18px;
+            background: #0f766e;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #115e59;
+        }
+
+        .delete {
+            background: #dc2626;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+        }
+
+        .message {
+            background: #ccfbf1;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .nav a {
+            color: #0f766e;
+            text-decoration: none;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+
+        .user-info {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        @media(max-width:600px) {
+            .container {
+                padding: 0 10px;
+            }
+
+            table {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🍽️ Kasir Rumah Makan</h1>
+    <p>Sistem Manajemen Penjualan Rumah Makan</p>
+</header>
+
+<div class="container">
+
+    <!-- NOTIFIKASI -->
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- RINGKASAN -->
+    <div class="summary">
+
+        <div class="card">
+            <h3>Total Penjualan</h3>
+            <h2>Rp {{ "{:,.0f}".format(sales).replace(",", ".") }}</h2>
+        </div>
+
+        <div class="card">
+            <h3>Total Transaksi</h3>
+            <h2>{{ count }}</h2>
+        </div>
+
+        <div class="card">
+            <h3>Total Menu</h3>
+            <h2>{{ products|length }}</h2>
+        </div>
+
+    </div>
+
+    <!-- TAMBAH MENU KHUSUS ADMIN -->
+    {% if session_role == "admin" %}
+
+    <div class="card">
+        <h2>➕ Tambah Menu Makanan</h2>
+
+        <form action="/product" method="POST">
+            <input
+                type="text"
+                name="name"
+                placeholder="Nama makanan"
+                required
+            >
+
+            <input
+                type="number"
+                name="price"
+                placeholder="Harga"
+                min="1"
+                required
+            >
+
+            <button type="submit">Tambah Menu</button>
+        </form>
+    </div>
+
+    {% endif %}
+
+    <!-- DAFTAR MENU -->
+    <div class="card">
+        <h2>📋 Daftar Menu</h2>
+
+        <table>
+            <tr>
+                <th>No</th>
+                <th>Nama Menu</th>
+                <th>Harga</th>
+                <th>Aksi</th>
+            </tr>
+
+            {% for p in products %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ p.name }}</td>
+
+                <td>
+                    Rp {{ "{:,.0f}".format(p.price).replace(",", ".") }}
+                </td>
+
+                <td>
+                    {% if session_role == "admin" %}
+                    <form action="/delete/{{ p.id }}" method="POST">
+                        <button class="delete" type="submit">
+                            Hapus
+                        </button>
+                    </form>
+                    {% else %}
+                    <span>-</span>
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="4">Belum ada menu.</td>
+            </tr>
+            {% endfor %}
+
+        </table>
+    </div>
+
+    <!-- TRANSAKSI KASIR -->
+    <div class="card">
+        <h2>🛒 Transaksi Kasir</h2>
+
+        <form action="/checkout" method="POST">
+
+            {% for p in products %}
+            <p>
+                <strong>{{ p.name }}</strong>
+                - Rp {{ "{:,.0f}".format(p.price).replace(",", ".") }}
+
+                <input
+                    type="number"
+                    name="qty_{{ p.id }}"
+                    min="0"
+                    value="0"
+                    style="width:80px"
+                >
+            </p>
+            {% endfor %}
+
+            <hr>
+
+            <input
+                type="number"
+                name="payment"
+                min="1"
+                placeholder="Uang pembayaran"
+                required
+            >
+
+            <button type="submit">
+                Proses Pembayaran
+            </button>
+
+        </form>
+    </div>
+
+    <!-- NAVIGASI -->
+    <div class="card nav">
+
+        {% if session_role == "admin" %}
+        <a href="/history">📊 Riwayat Transaksi</a>
+        {% endif %}
+
+        <a href="/logout">Keluar</a>
+
+        <p class="user-info">
+            Login sebagai:
+            <strong>{{ session_username }}</strong>
+            ({{ session_role }})
+        </p>
+
+    </div>
+
+</div>
+
+</body>
+</html>
